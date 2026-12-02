@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableaux de proportionnalité</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Idée : le même cahier Seyès que le jeu des fractions. Encre bleue, surligneur jaune pour la colonne complète, stylo rouge pour la marge. */
+:root{
+  --paper:#f7f9fd; --card:#ffffff; --ink:#1d2b6b; --text:#22273a; --muted:#5d6584; --rule:#d6def3;
+  --margin:#e0605a; --hl:#ffd23f; --hl-soft:#fff4c4; --teal:#2f7d6e; --teal-soft:#e3f2ee;
+  --ok:#1f8a4c; --ok-soft:#e1f4e8; --ko:#c8352d; --ko-soft:#fbe7e5;
+  --display:"Baloo 2", "Trebuchet MS", sans-serif; --body:"Lexend", "Segoe UI", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141829; --card:#1c2136; --ink:#a9bcff; --text:#e6e8f2; --muted:#a3a9c4; --rule:#2b3252;
+    --margin:#ef7d77; --hl:#e8b923; --hl-soft:#3a3218; --teal:#5fc4b0; --teal-soft:#173731;
+    --ok:#5fd08e; --ok-soft:#173727; --ko:#ff8a80; --ko-soft:#3d1d1c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141829; --card:#1c2136; --ink:#a9bcff; --text:#e6e8f2; --muted:#a3a9c4; --rule:#2b3252;
+  --margin:#ef7d77; --hl:#e8b923; --hl-soft:#3a3218; --teal:#5fc4b0; --teal-soft:#173731;
+  --ok:#5fd08e; --ok-soft:#173727; --ko:#ff8a80; --ko-soft:#3d1d1c; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background-color:var(--paper);
+  background-image:linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--rule) 55%, transparent) 1px, transparent 1px);
+  background-size:100% 32px, 32px 32px; color:var(--text); font-family:var(--body); font-size:17px; line-height:1.5}
+.wrap{max-width:820px; margin:0 auto; padding:20px 16px 60px}
+h1,h2,h3{font-family:var(--display); color:var(--ink); line-height:1.15; margin:0; text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,3rem); font-weight:800}
+h2{font-size:1.55rem} h3{font-size:1.2rem}
+p{margin:0}
+button{font:inherit; cursor:pointer}
+button:focus-visible, input:focus-visible{outline:3px solid var(--ink); outline-offset:2px}
+.kicker{font-size:.85rem; color:var(--muted)}
+.muted{color:var(--muted)} .small{font-size:.88rem}
+.stack{display:flex; flex-direction:column; gap:14px}
+.row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+.sheet{background:var(--card); border-radius:14px; padding:22px 22px 22px 46px; position:relative; box-shadow:0 1px 0 var(--rule), 0 10px 30px -18px rgba(20,30,80,.35)}
+.sheet::before{content:""; position:absolute; left:28px; top:0; bottom:0; width:2px; background:var(--margin); opacity:.75}
+.btn{border:2px solid var(--ink); background:var(--ink); color:var(--card); border-radius:10px; padding:9px 16px; font-weight:600}
+.btn.ghost{background:transparent; color:var(--ink)}
+.btn.hl{background:var(--hl); border-color:var(--hl); color:#2b2300}
+.btn.small{padding:6px 11px; font-size:.9rem}
+.btn:disabled{opacity:.45; cursor:default}
+.top{display:flex; justify-content:space-between; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom:18px}
+
+/* Niveaux */
+.levels{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px}
+.lvcard{background:var(--card); border:2px solid var(--rule); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:8px; text-align:left; color:var(--text)}
+.lvcard:hover{border-color:var(--ink)}
+.lvnum{font-family:var(--display); font-weight:800; color:var(--margin)}
+.stars{color:var(--hl); letter-spacing:2px; font-size:1.1rem} .stars .off{color:var(--rule)}
+
+/* Mémo */
+.memo{border:2px solid var(--teal); background:var(--teal-soft); border-radius:12px; padding:14px 16px}
+.memo ol{margin:6px 0 0; padding-left:22px; display:flex; flex-direction:column; gap:4px}
+.memo h3{color:var(--teal)}
+
+/* Tableau */
+.tblwrap{display:flex; align-items:center; gap:6px; overflow-x:auto; padding:4px 0}
+.coefbox{display:flex; align-items:center; gap:4px; flex:none}
+.coefbox .ell{border:2px solid var(--ink); border-radius:50%; padding:8px 14px; font-weight:600; color:var(--ink); min-width:86px; text-align:center; white-space:nowrap}
+.coefbox svg{width:26px; height:70px}
+table.pt{border-collapse:collapse}
+table.pt td{border:2px solid var(--ink); width:92px; height:52px; text-align:center; font-size:1.25rem; font-variant-numeric:tabular-nums; background:var(--card); padding:0}
+table.pt td.hl{background:var(--hl)}
+table.pt td.blank{background:repeating-linear-gradient(45deg, var(--card), var(--card) 7px, var(--paper) 7px, var(--paper) 9px)}
+table.pt td.found{color:var(--ok); font-weight:700; background:var(--ok-soft)}
+table.pt.pick td{cursor:pointer}
+table.pt.pick td:hover{outline:3px solid var(--teal); outline-offset:-3px}
+table.pt td.sel{outline:3px solid var(--teal); outline-offset:-3px; background:var(--teal-soft)}
+table.pt td input{width:100%; height:100%; border:none; text-align:center; font:inherit; font-size:1.2rem; background:transparent; color:var(--text)}
+.ell input{width:70px; border:none; border-bottom:2px dashed var(--ink); background:transparent; font:inherit; text-align:center; color:var(--text)}
+
+/* Étapes */
+.steps{display:flex; flex-direction:column; gap:10px}
+.step{border:2px solid var(--rule); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; background:var(--card)}
+.step.cur{border-color:var(--ink)}
+.step.done{border-color:var(--ok); background:var(--ok-soft)}
+.step .tag{font-weight:700; color:var(--teal); font-size:.9rem}
+.step .line{display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:1.1rem}
+.num{width:96px; padding:8px 10px; border:2px solid var(--rule); border-radius:8px; font:inherit; font-size:1.1rem; text-align:center; background:var(--card); color:var(--text)}
+.num:focus{outline:none; border-color:var(--ink)}
+.num.ok{border-color:var(--ok)} .num.ko{border-color:var(--ko)}
+.opbtn{border:2px solid var(--ink); background:transparent; color:var(--ink); border-radius:8px; width:52px; height:44px; font-size:1.4rem; font-weight:700}
+.opbtn.on{background:var(--ink); color:var(--card)}
+.fb{border-radius:10px; padding:10px 12px; font-size:1rem}
+.fb.ok{background:var(--ok-soft)} .fb.ko{background:var(--ko-soft)}
+.dots{display:flex; gap:5px} .dot{width:12px; height:12px; border-radius:50%; background:var(--rule)}
+.dot.cur{background:var(--ink)} .dot.ok{background:var(--ok)} .dot.mid{background:var(--hl)}
+.badge{display:inline-flex; width:24px; height:24px; border-radius:50%; background:var(--teal); color:var(--card); font-size:.8rem; font-weight:700; align-items:center; justify-content:center}
+.big{font-family:var(--display); font-size:2.6rem; font-weight:800; color:var(--ink)}
+@media (max-width:480px){ .sheet{padding:18px 14px 18px 32px} .sheet::before{left:18px} table.pt td{width:68px; height:46px; font-size:1.05rem} }
+@media (prefers-reduced-motion:no-preference){ .pop{animation:pop .25s ease-out} @keyframes pop{from{transform:scale(.98); opacity:.6}} }
+
+table.pt th{border:2px solid var(--ink); background:var(--paper); font-weight:600; font-size:.9rem; padding:6px 10px; text-align:left; min-width:120px; max-width:170px; color:var(--ink)}
+.story{border-left:5px solid var(--hl); background:var(--hl-soft); border-radius:0 10px 10px 0; padding:10px 14px; display:flex; flex-direction:column; gap:4px}
+.story .q{font-weight:600; color:var(--ink); font-size:1.1rem}
+.line{display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:1.1rem}
+.barwrap{display:flex; flex-direction:column; gap:6px; max-width:100%; overflow-x:auto}
+.bar{display:flex; border:2px solid var(--ink); border-radius:8px; overflow:hidden; width:max-content}
+.box{min-width:64px; height:52px; display:flex; align-items:center; justify-content:center; padding:0 8px; border-right:2px solid var(--ink); background:var(--card); font-weight:600; color:var(--ink); white-space:nowrap}
+.box:last-child{border-right:none}
+.box.on{background:var(--hl)}
+.brace{font-size:.95rem; color:var(--muted); border-top:2px solid var(--muted); padding-top:4px; width:max-content}
+.answer{margin-top:6px; font-size:1.1rem; color:var(--ink); font-weight:600}
+.lvcard.first{border-color:var(--teal); background:var(--teal-soft)}
+.lvnum{font-family:var(--display); font-weight:800; color:var(--margin)}
+.kicker{font-weight:600}
+.memo p{margin:4px 0}
+@media (prefers-reduced-motion:no-preference){ .box.on{animation:fill .35s ease-out both} @keyframes fill{from{background:var(--card)}} }
+
+.voicebar{position:fixed; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:8px; align-items:center; background:var(--card); border:2px solid var(--ink); border-radius:999px; padding:6px 8px; box-shadow:0 8px 24px -10px rgba(20,30,80,.45); z-index:20; max-width:calc(100vw - 24px); flex-wrap:wrap; justify-content:center}
+.vbtn{border:2px solid var(--ink); background:var(--card); color:var(--ink); border-radius:999px; padding:6px 14px; font-weight:600}
+.vbtn.on{background:var(--margin); border-color:var(--margin); color:#fff}
+.vstatus{font-size:.85rem; color:var(--muted); max-width:420px}
+.vstatus:empty{display:none}
+.wrap{padding-bottom:110px}
+
+.w.seg{background:color-mix(in srgb, var(--hl) 45%, transparent); border-radius:3px}
+.w.cur{position:relative; color:var(--ink); font-weight:600}
+.w.cur::after{content:""; position:absolute; left:50%; bottom:-9px; width:9px; height:9px; margin-left:-4.5px; border-radius:50%; background:var(--margin)}
+@media (prefers-reduced-motion:no-preference){ .w.cur::after{animation:dotin .15s ease-out} @keyframes dotin{from{transform:scale(.3)}} }
+.step .line, .story p{line-height:1.9}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><div class="kicker">5e · Proportionnalité</div><h1>Comprendre la proportionnalité</h1></div>
+    <p class="small muted">Calculatrice autorisée</p>
+  </div>
+  <main id="app" aria-live="polite"></main>
+</div>
+<div class="voicebar" id="voicebar" hidden></div>
+<div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const r2 = x => Math.round(x * 100) / 100;
+const fmt = x => String(r2(x)).replace(".", ",");
+const parse = s => { const v = parseFloat(String(s).trim().replace(/\s/g, "").replace(",", ".")); return isNaN(v) ? null : v; };
+const same = (a, b) => a !== null && Math.abs(a - b) < 0.005;
+
+/* ---------- Mémoire ---------- */
+const KEY = "proportionnalite-5e";
+let store = {stars:{}};
+try { store = Object.assign(store, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e){}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){} };
+
+/* ---------- Situations ----------
+   Chaque situation dit ce que veut dire le coefficient : « combien pour 1 ». */
+const CTX = [
+  {id:"cahiers", intro:"Au magasin, tous les cahiers ont le même prix.", top:"Nombre de cahiers", bot:"Prix (€)",
+   t:n => `${fmt(n)} cahier${n > 1 ? "s" : ""}`, b:v => `${fmt(v)} €`, oneT:"1 cahier", boxUnit:"€",
+   unitWord:"le prix d'1 cahier",
+   askB:n => `Combien coûtent ${fmt(n)} cahiers ?`, askT:v => `Combien de cahiers peut-on acheter avec ${fmt(v)} € ?`,
+   ansB:(n, v) => `${fmt(n)} cahiers coûtent ${fmt(v)} €.`, ansT:(n, v) => `Avec ${fmt(v)} €, on peut acheter ${fmt(n)} cahiers.`,
+   ints:[2,3,4,5], decs:[1.5,2.5,1.2,0.8], range:[2,10], countable:true},
+  {id:"places", intro:"Au cinéma, toutes les places ont le même prix.", top:"Nombre de places", bot:"Prix (€)",
+   t:n => `${fmt(n)} place${n > 1 ? "s" : ""}`, b:v => `${fmt(v)} €`, oneT:"1 place", boxUnit:"€",
+   unitWord:"le prix d'1 place",
+   askB:n => `Combien coûtent ${fmt(n)} places ?`, askT:v => `Combien de places peut-on acheter avec ${fmt(v)} € ?`,
+   ansB:(n, v) => `${fmt(n)} places coûtent ${fmt(v)} €.`, ansT:(n, v) => `Avec ${fmt(v)} €, on peut acheter ${fmt(n)} places.`,
+   ints:[5,6,7,8], decs:[6.5,7.5,5.5,8.5], range:[2,9], countable:true},
+  {id:"biscuits", intro:"Tous les paquets contiennent le même nombre de biscuits.", top:"Nombre de paquets", bot:"Nombre de biscuits",
+   t:n => `${fmt(n)} paquet${n > 1 ? "s" : ""}`, b:v => `${fmt(v)} biscuits`, oneT:"1 paquet", boxUnit:"",
+   unitWord:"le nombre de biscuits dans 1 paquet",
+   askB:n => `Combien de biscuits y a-t-il dans ${fmt(n)} paquets ?`, askT:v => `Combien de paquets faut-il pour avoir ${fmt(v)} biscuits ?`,
+   ansB:(n, v) => `Dans ${fmt(n)} paquets, il y a ${fmt(v)} biscuits.`, ansT:(n, v) => `Pour avoir ${fmt(v)} biscuits, il faut ${fmt(n)} paquets.`,
+   ints:[6,8,10,12], decs:[], range:[2,9], countable:true},
+  {id:"crepes", intro:"Pour des crêpes, on met la même quantité de farine pour chaque personne.", top:"Nombre de personnes", bot:"Farine (g)",
+   t:n => `${fmt(n)} personne${n > 1 ? "s" : ""}`, b:v => `${fmt(v)} g`, oneT:"1 personne", boxUnit:"g",
+   unitWord:"la farine pour 1 personne",
+   askB:n => `Combien de farine faut-il pour ${fmt(n)} personnes ?`, askT:v => `Pour combien de personnes peut-on cuisiner avec ${fmt(v)} g de farine ?`,
+   ansB:(n, v) => `Pour ${fmt(n)} personnes, il faut ${fmt(v)} g de farine.`, ansT:(n, v) => `Avec ${fmt(v)} g de farine, on cuisine pour ${fmt(n)} personnes.`,
+   ints:[50,60,75,80], decs:[], range:[2,10], countable:true},
+  {id:"fraises", intro:"Au marché, le prix des fraises dépend de leur masse : chaque kilo coûte pareil.", top:"Masse (kg)", bot:"Prix (€)",
+   t:n => `${fmt(n)} kg`, b:v => `${fmt(v)} €`, oneT:"1 kg", boxUnit:"€",
+   unitWord:"le prix d'1 kg",
+   askB:n => `Combien coûtent ${fmt(n)} kg de fraises ?`, askT:v => `Quelle masse de fraises peut-on acheter avec ${fmt(v)} € ?`,
+   ansB:(n, v) => `${fmt(n)} kg de fraises coûtent ${fmt(v)} €.`, ansT:(n, v) => `Avec ${fmt(v)} €, on achète ${fmt(n)} kg de fraises.`,
+   ints:[4,5,6], decs:[4.5,5.5,6.5,7.5], range:[2,8], countable:false},
+  {id:"voiture", intro:"Une voiture roule toujours à la même vitesse.", top:"Durée (h)", bot:"Distance (km)",
+   t:n => `${fmt(n)} heure${n > 1 ? "s" : ""}`, b:v => `${fmt(v)} km`, oneT:"1 heure", boxUnit:"km",
+   unitWord:"la distance parcourue en 1 heure",
+   askB:n => `Quelle distance la voiture parcourt-elle en ${fmt(n)} heures ?`, askT:v => `Combien d'heures faut-il pour parcourir ${fmt(v)} km ?`,
+   ansB:(n, v) => `En ${fmt(n)} heures, la voiture parcourt ${fmt(v)} km.`, ansT:(n, v) => `Pour parcourir ${fmt(v)} km, il faut ${fmt(n)} heures.`,
+   ints:[60,70,80,90], decs:[], range:[2,6], countable:false}
+];
+
+/* ---------- Niveaux ---------- */
+const LEVELS = {
+  0:{name:"Je comprends", sub:"À quoi sert le coefficient ? Avec des dessins.", n:2},
+  1:{name:"Je suis guidé", sub:"Une situation, la colonne complète en couleur, et toutes les étapes.", n:5},
+  2:{name:"Un peu moins d'aide", sub:"Je trouve moi-même la colonne complète.", n:5},
+  3:{name:"Presque seul", sub:"Le coefficient, puis la réponse.", n:5},
+  4:{name:"Comme au contrôle", sub:"Des tableaux sans situation, comme à l'exercice 2.", n:4}
+};
+
+/* Fabrique un tableau. level 0 à 3 : avec une situation ; level 4 : tableau nu. */
+function makeTable(level){
+  const cols = level === 4 ? 3 : 2;
+  let ctx = null, c;
+  if (level === 4){ c = pick([1.5,2.5,1.2,1.8,2.2,0.4,0.6,3.5,1.25]); }
+  else {
+    ctx = pick(level === 0 ? CTX.filter(x => x.countable && x.id !== "crepes") : CTX);
+    const pool = level === 3 && ctx.decs.length ? ctx.decs : (level === 2 && ctx.decs.length && Math.random() < .4 ? ctx.decs : ctx.ints);
+    c = pick(level === 0 ? ctx.ints.filter(v => v <= 8) : pool);
+  }
+  const range = ctx ? ctx.range : [2, 20];
+  let tops; do { tops = Array.from({length:cols}, () => rnd(range[0], level === 0 ? 6 : range[1])); } while (new Set(tops).size < cols);
+  const bots = tops.map(t => r2(t * c));
+  const k = rnd(0, cols - 1);
+  const others = [...Array(cols).keys()].filter(i => i !== k);
+  let holes;
+  if (level === 4){ const [a, b] = Math.random() < .5 ? others : others.slice().reverse(); holes = [{row:"bas", col:a}, {row:"haut", col:b}]; }
+  else {
+    const topMissing = level <= 1 ? Math.random() < .25 : Math.random() < .45;
+    holes = [{row: topMissing ? "haut" : "bas", col: others[0]}];
+  }
+  return {c, tops, bots, k, holes, level, ctx};
+}
+
+/* ---------- Dessins ---------- */
+function tableHtml(t, opts){
+  opts = opts || {};
+  const isHole = (row, i) => t.holes.some(h => h.row === row && h.col === i);
+  const cell = (row, i) => {
+    const v = row === "haut" ? t.tops[i] : t.bots[i];
+    const cls = [];
+    if (opts.highlight && i === t.k) cls.push("hl");
+    if (opts.sel === i) cls.push("sel");
+    if (isHole(row, i)){
+      if (opts.filled && opts.filled[row + i] !== undefined) return `<td class="found" data-col="${i}">${fmt(opts.filled[row + i])}</td>`;
+      if (opts.inputs) return `<td class="blank ${cls.join(" ")}" data-col="${i}"><input inputmode="decimal" aria-label="Case ${row} colonne ${i + 1}" data-hole="${row}${i}"></td>`;
+      return `<td class="blank ${cls.join(" ")}" data-col="${i}"></td>`;
+    }
+    return `<td class="${cls.join(" ")}" data-col="${i}">${fmt(v)}</td>`;
+  };
+  const cols = [...Array(t.tops.length).keys()];
+  const head = row => t.ctx ? `<th scope="row">${row === "haut" ? t.ctx.top : t.ctx.bot}</th>` : "";
+  const ell = opts.coefInput ? `<input id="coefIn" inputmode="decimal" aria-label="Coefficient">` : (opts.coef != null ? fmt(opts.coef) : "……");
+  return `<div class="tblwrap"><div class="coefbox"><span class="ell">× ${ell}</span>
+    <svg viewBox="0 0 26 70" aria-hidden="true"><path d="M4 8 Q24 35 6 62" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M6 62 l8 -2 M6 62 l1 -8" stroke="var(--ink)" stroke-width="2"/></svg></div>
+    <table class="pt ${opts.pick ? "pick" : ""}"><tr>${head("haut")}${cols.map(i => cell("haut", i)).join("")}</tr><tr>${head("bas")}${cols.map(i => cell("bas", i)).join("")}</tr></table></div>`;
+}
+// Schéma en barres : count boîtes ; chaque boîte vaut each (affiché si shown).
+function bars(count, each, unit, shown, label){
+  const boxes = Array.from({length:count}, (_, i) => `<div class="box ${shown ? "on" : ""}" style="animation-delay:${i * 60}ms">${shown ? fmt(each) + (unit ? " " + unit : "") : "?"}</div>`).join("");
+  return `<div class="barwrap"><div class="bar">${boxes}</div>${label ? `<div class="brace">${label}</div>` : ""}</div>`;
+}
+
+/* ---------- Accueil ---------- */
+function stars(n){ n = n || 0; return `<span class="stars">${"★".repeat(n)}<span class="off">${"★".repeat(3 - n)}</span></span>`; }
+const memoHtml = () => `<div class="memo"><h3>Mémo</h3>
+  <p><b>Le coefficient, c'est « combien pour 1 ».</b> Si 4 cahiers coûtent 12 €, 1 cahier coûte 12 ÷ 4 = 3 €.</p>
+  <ol>
+  <li>Je trouve la colonne complète : en haut la <b>grandeur 1</b> (G1), en bas la <b>grandeur 2</b> (G2).</li>
+  <li><b>Coefficient = G2 ÷ G1</b> : combien pour 1.</li>
+  <li>Je connais le haut ? Je cherche combien pour plusieurs : <b>haut × coefficient</b> (7 cahiers = 7 × 3 €).</li>
+  <li>Je connais le bas ? Je cherche combien de fois le coefficient : <b>bas ÷ coefficient</b> (18 €, c'est 18 ÷ 3 = 6 cahiers).</li></ol></div>`;
+function home(){
+  window.scrollTo(0, 0);
+  $("#app").innerHTML = `<div class="stack">
+    <div class="sheet stack"><p>Entraîne-toi à compléter un tableau de proportionnalité, comme à l'exercice 2 du contrôle. Commence par « Je comprends » : l'aide diminue à chaque niveau.</p>${memoHtml()}</div>
+    <div class="levels">${[0,1,2,3,4].map(l => `<button class="lvcard ${l === 0 ? "first" : ""}" data-lv="${l}"><span class="lvnum">${l === 0 ? "Pour commencer" : "Niveau " + l}</span><h3>${LEVELS[l].name}</h3><span class="small muted">${LEVELS[l].sub}</span>${stars(store.stars[l])}</button>`).join("")}</div>
+  </div>`;
+  document.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => startLevel(+b.dataset.lv));
+}
+
+/* ---------- Partie ---------- */
+let game = null;
+function startLevel(l){ game = {level:l, i:0, score:[], n:LEVELS[l].n}; nextExercise(); }
+function nextExercise(){
+  if (game.i >= game.n) return endLevel();
+  game.t = makeTable(game.level); game.errors = 0; game.step = 1; game.filled = {}; game.sel = null; game.op = null;
+  if (game.level === 0){ const t = game.t; game.u = {G1:t.tops[0], c:t.c, n2:pick([2,3,4,5,6,7,8,9].filter(x => x !== t.tops[0])), n3:pick([2,3,4,5,6,7,8,9].filter(x => x !== t.tops[0]))}; }
+  draw();
+}
+function header(){
+  const dots = Array.from({length:game.n}, (_, i) => `<span class="dot ${i < game.i ? (game.score[i] ? "ok" : "mid") : i === game.i ? "cur" : ""}"></span>`).join("");
+  const title = game.level === 0 ? LEVELS[0].name : `Niveau ${game.level} · ${LEVELS[game.level].name}`;
+  return `<div class="row" style="justify-content:space-between"><button class="btn ghost small" id="back">← Niveaux</button><div class="dots" aria-label="Exercice ${game.i + 1} sur ${game.n}">${dots}</div></div>
+    <div class="row" style="justify-content:space-between"><h2>${title}</h2><span class="small muted">${game.level === 0 ? "Situation" : "Exercice"} ${game.i + 1} / ${game.n}</span></div>`;
+}
+function mistake(){ game.errors++; }
+function hole(){ return game.t.holes[0]; }
+function holeAnswer(h){ return h.row === "bas" ? game.t.tops[h.col] * game.t.c : game.t.bots[h.col] / game.t.c; }
+function given(h){ return h.row === "bas" ? game.t.tops[h.col] : game.t.bots[h.col]; }
+function question(){
+  const t = game.t, h = hole();
+  return h.row === "bas" ? t.ctx.askB(given(h)) : t.ctx.askT(given(h));
+}
+function story(){
+  const t = game.t, G1 = t.tops[t.k], G2 = t.bots[t.k];
+  return `<div class="story"><p>${t.ctx.intro} <b>${t.ctx.t(G1)} → ${t.ctx.b(G2)}</b>.</p><p class="q">${question()}</p></div>`;
+}
+
+function draw(){
+  window.scrollTo(0, 0); if (typeof stopSpeak === 'function') stopSpeak();
+  const L = game.level;
+  const body = L === 0 ? drawL0() : L === 1 ? drawL1() : L === 2 ? drawL2() : L === 3 ? drawL3() : drawL4();
+  $("#app").innerHTML = `<div class="stack">${header()}<div class="sheet stack pop">${body}<div id="fb"></div></div></div>`;
+  $("#back").onclick = home;
+  bind();
+}
+
+/* « Je comprends » : schéma en barres, 4 écrans */
+function drawL0(){
+  const t = game.t, x = t.ctx, u = game.u, s = game.step, G2 = r2(u.G1 * u.c);
+  const tbl = cols => `<div class="tblwrap"><div class="coefbox"><span class="ell">× ${s > 1 ? fmt(u.c) : "……"}</span><svg viewBox="0 0 26 70" aria-hidden="true"><path d="M4 8 Q24 35 6 62" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M6 62 l8 -2 M6 62 l1 -8" stroke="var(--ink)" stroke-width="2"/></svg></div>
+    <table class="pt"><tr><th scope="row">${x.top}</th>${cols.map(c => `<td>${c[0]}</td>`).join("")}</tr><tr><th scope="row">${x.bot}</th>${cols.map(c => `<td>${c[1]}</td>`).join("")}</tr></table></div>`;
+  if (s === 1) return `<p class="kicker">1 · Combien pour 1 ?</p>
+    <div class="story"><p>${x.intro}</p><p class="q">${x.t(u.G1)} → ${x.b(G2)}. Combien pour ${x.oneT} ?</p></div>
+    ${bars(u.G1, u.c, x.boxUnit, false, `${u.G1} boîtes = ${x.b(G2)}`)}
+    <div class="line">${x.oneT} → <input class="num" id="a" aria-label="Valeur pour 1"> ${x.boxUnit} <button class="btn small" id="ok">Valider</button></div>
+    <p class="small muted">On partage ${x.b(G2)} en ${u.G1} parts égales.</p>`;
+  if (s === 2) return `<p class="kicker">2 · Pour plusieurs</p>
+    <div class="story"><p>${x.oneT} → <b>${x.b(u.c)}</b>. C'est le <b>coefficient</b> : ${x.unitWord}.</p><p class="q">${x.askB(u.n2)}</p></div>
+    ${bars(u.n2, u.c, x.boxUnit, true, `${u.n2} boîtes de ${x.b(u.c)}`)}
+    <div class="line">${u.n2} × ${fmt(u.c)} = <input class="num" id="a" aria-label="Résultat"> <button class="btn small" id="ok">Valider</button></div>`;
+  if (s === 3){ const tot = r2(u.n3 * u.c); return `<p class="kicker">3 · Combien de fois ?</p>
+    <div class="story"><p>${x.oneT} → <b>${x.b(u.c)}</b>.</p><p class="q">${x.askT(tot)}</p></div>
+    ${bars(u.n3, u.c, x.boxUnit, true, `${x.b(tot)} : combien de boîtes de ${x.b(u.c)} ?`)}
+    <div class="line">${fmt(tot)} ÷ ${fmt(u.c)} = <input class="num" id="a" aria-label="Résultat"> <button class="btn small" id="ok">Valider</button></div>
+    <p class="small muted">On cherche combien de fois ${x.b(u.c)} il y a dans ${x.b(tot)}.</p>`; }
+  const tot = r2(u.n3 * u.c);
+  return `<p class="kicker">4 · Le tableau raconte la même histoire</p>
+    ${tbl([[u.G1, fmt(G2)], [u.n2, fmt(r2(u.n2 * u.c))], [u.n3, fmt(tot)]])}
+    <div class="memo"><p>Dans chaque colonne, <b>bas = haut × ${fmt(u.c)}</b>, parce que ${x.unitWord}, c'est ${x.b(u.c)}.</p>
+    <p>Le coefficient, c'est <b>combien pour 1</b>. On le trouve avec <b>G2 ÷ G1</b> : ${fmt(G2)} ÷ ${u.G1} = ${fmt(u.c)}.</p></div>
+    <div class="line">Dans ce tableau, pour passer du haut au bas, on multiplie par : <input class="num" id="a" aria-label="Coefficient"> <button class="btn small" id="ok">Valider</button></div>`;
+}
+
+/* Niveau 1 : situation + 5 étapes guidées */
+function drawL1(){
+  const t = game.t, x = t.ctx, h = hole(), s = game.step, G1 = t.tops[t.k], G2 = t.bots[t.k];
+  const st = (n, tag, html) => `<div class="step ${s === n ? "cur" : s > n ? "done" : ""}"><span class="tag">${tag}</span>${s >= n ? html : ""}</div>`;
+  const step5 = h.row === "bas"
+    ? `<div class="line">${x.oneT} → ${x.b(t.c)}, donc ${x.t(given(h))} → ${fmt(given(h))} fois ${x.b(t.c)}.</div>
+       <div class="line"><input class="num" id="a" aria-label="Nombre"> × <input class="num" id="b" aria-label="Coefficient"> = <input class="num" id="c" aria-label="Résultat"> <button class="btn small" id="ok">Valider</button></div>`
+    : `<div class="line">Je cherche combien de fois ${x.b(t.c)} il y a dans ${x.b(given(h))}.</div>
+       <div class="line"><input class="num" id="a" aria-label="Nombre"> ÷ <input class="num" id="b" aria-label="Coefficient"> = <input class="num" id="c" aria-label="Résultat"> <button class="btn small" id="ok">Valider</button></div>`;
+  return `${story()}${tableHtml(t, {highlight:true, coef: s > 3 ? t.c : null, filled:game.filled})}
+    <div class="steps">
+    ${st(1, "Étape 1 · La grandeur 1", s === 1 ? `<div class="line">Dans la colonne en couleur, le nombre du haut (${x.top.toLowerCase()}) : G1 = <input class="num" id="a"> <button class="btn small" id="ok">Valider</button></div>` : `<div class="line">G1 = ${x.t(G1)} ✓</div>`)}
+    ${st(2, "Étape 2 · La grandeur 2", s === 2 ? `<div class="line">Dans la même colonne, le nombre du bas (${x.bot.toLowerCase()}) : G2 = <input class="num" id="a"> <button class="btn small" id="ok">Valider</button></div>` : `<div class="line">G2 = ${x.b(G2)} ✓</div>`)}
+    ${st(3, "Étape 3 · Le coefficient : combien pour 1 ?", s === 3 ? `<div class="line">${x.t(G1)} → ${x.b(G2)}. Pour ${x.oneT} : G2 ÷ G1 = <input class="num" id="a" aria-label="G2"> ÷ <input class="num" id="b" aria-label="G1"> = <input class="num" id="c" aria-label="Coefficient"> <button class="btn small" id="ok">Valider</button></div>` : `<div class="line">${fmt(G2)} ÷ ${fmt(G1)} = ${fmt(t.c)} : ${x.oneT} → ${x.b(t.c)} ✓</div>`)}
+    ${st(4, "Étape 4 · Je prévois", s === 4 ? predictHtml() : `<div class="line">${predictText()} ✓</div>`)}
+    ${st(5, "Étape 5 · Je calcule", s === 5 ? step5 : "")}
+    </div>`;
+}
+/* Prévoir : la réponse sera plus grande ou plus petite ? */
+function predict(){
+  const t = game.t, h = hole(), G1 = t.tops[t.k], G2 = t.bots[t.k];
+  if (h.row === "bas") return {cmpA: t.ctx.t(given(h)), cmpB: t.ctx.t(G1), more: given(h) > G1, ref: t.ctx.b(G2)};
+  return {cmpA: t.ctx.b(given(h)), cmpB: t.ctx.b(G2), more: given(h) > G2, ref: t.ctx.t(G1)};
+}
+function predictHtml(){
+  const p = predict();
+  return `<div class="line">${p.cmpA}, c'est plus ou moins que ${p.cmpB} ? Donc la réponse sera…</div>
+    <div class="row"><button class="btn ghost" data-pred="1">plus grande que ${p.ref}</button><button class="btn ghost" data-pred="0">plus petite que ${p.ref}</button></div>`;
+}
+function predictText(){ const p = predict(); return `${p.cmpA}, c'est ${p.more ? "plus" : "moins"} que ${p.cmpB} : la réponse sera ${p.more ? "plus grande" : "plus petite"} que ${p.ref}`; }
+
+/* Niveau 2 : je clique la colonne complète */
+function drawL2(){
+  const t = game.t, x = t.ctx, s = game.step, G1 = t.tops[t.k], G2 = t.bots[t.k];
+  const st = (n, tag, html) => `<div class="step ${s === n ? "cur" : s > n ? "done" : ""}"><span class="tag">${tag}</span>${s >= n ? html : ""}</div>`;
+  return `${story()}${tableHtml(t, {pick: s === 1, sel: s > 1 ? t.k : game.sel, highlight: s > 1, coef: s > 2 ? t.c : null, filled:game.filled})}
+    <div class="steps">
+    ${st(1, "Étapes 1 et 2 · La colonne complète", s === 1 ? `<div class="line">Clique sur la colonne complète dans le tableau.</div>` : `<div class="line">${x.t(G1)} → ${x.b(G2)} ✓</div>`)}
+    ${st(2, "Étape 3 · Combien pour 1 ?", s === 2 ? `<div class="line">Coefficient = <input class="num" id="a" aria-label="G2"> ÷ <input class="num" id="b" aria-label="G1"> = <input class="num" id="c" aria-label="Coefficient"> <button class="btn small" id="ok">Valider</button></div>` : `<div class="line">${x.oneT} → ${x.b(t.c)} ✓</div>`)}
+    ${st(3, "Étape 4 · Je prévois", s === 3 ? predictHtml() : `<div class="line">${predictText()} ✓</div>`)}
+    ${st(4, "Étape 5 · Je calcule", s === 4 ? `<div class="line">Je choisis l'opération : <button class="opbtn ${game.op === "×" ? "on" : ""}" data-op="×" aria-label="multiplier">×</button><button class="opbtn ${game.op === "÷" ? "on" : ""}" data-op="÷" aria-label="diviser">÷</button></div>
+      <div class="line"><input class="num" id="a" aria-label="Nombre"> <b>${game.op || "?"}</b> ${fmt(t.c)} = <input class="num" id="c" aria-label="Résultat"> <button class="btn small" id="ok">Valider</button></div>` : "")}
+    </div>`;
+}
+/* Niveau 3 : coefficient puis réponse */
+function drawL3(){
+  const t = game.t, x = t.ctx, s = game.step;
+  return `${story()}${tableHtml(t, {coef: s > 1 ? t.c : null, filled:game.filled})}
+    <div class="steps">
+      <div class="step ${s === 1 ? "cur" : "done"}"><span class="tag"><span class="badge">1</span> <span class="badge">2</span> <span class="badge">3</span> Combien pour ${x.oneT} ?</span>
+        ${s === 1 ? `<div class="line">Coefficient = <input class="num" id="c" aria-label="Coefficient"> <button class="btn small" id="ok">Valider</button></div>` : `<div class="line">${x.oneT} → ${x.b(t.c)} ✓</div>`}</div>
+      <div class="step ${s === 2 ? "cur" : s > 2 ? "done" : ""}"><span class="tag"><span class="badge">4</span> <span class="badge">5</span> La réponse</span>
+        ${s === 2 ? `<div class="line">Case vide = <input class="num" id="c" aria-label="Valeur manquante"> <button class="btn small" id="ok">Valider</button></div>` : ""}</div>
+    </div>
+    <div class="row"><button class="btn ghost small" id="help">J'ai besoin du mémo</button></div><div id="memoZone"></div>`;
+}
+/* Niveau 4 : comme au contrôle */
+function drawL4(){
+  return `<p>Trouve le coefficient et complète les cases vides du tableau.</p>
+    ${game.step === 99 ? tableHtml(game.t, {filled:game.filled, coef:game.t.c}) : tableHtml(game.t, {inputs:true, coefInput:true})}
+    ${game.step === 99 ? "" : `<div class="row"><button class="btn" id="ok">Valider</button><button class="btn ghost small" id="help">J'ai besoin du mémo</button></div><div id="memoZone"></div>`}`;
+}
+
+function feedback(ok, html){ $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ko"} pop">${html}</div>`; }
+function focusFirst(){ const i = document.querySelector("#app input"); if (i) i.focus(); }
+function val(id){ const e = document.getElementById(id); return e ? parse(e.value) : null; }
+function mark(id, ok){ const e = document.getElementById(id); if (e){ e.classList.toggle("ok", ok); e.classList.toggle("ko", !ok); } }
+
+function bind(){
+  const L = game.level, t = game.t, G1 = t.tops[t.k], G2 = t.bots[t.k];
+  document.querySelectorAll("#app input").forEach(inp => inp.addEventListener("keydown", e => { if (e.key === "Enter" && $("#ok")) $("#ok").click(); }));
+  if ($("#help")) $("#help").onclick = () => { $("#memoZone").innerHTML = memoHtml(); game.errors = Math.max(game.errors, 1); };
+  focusFirst();
+  if (L === 2 && game.step === 1){
+    document.querySelectorAll("table.pt td").forEach(td => td.onclick = () => {
+      const col = +td.dataset.col;
+      if (col === t.k){ game.step = 2; draw(); feedback(true, `Oui ! On connaît les deux nombres : ${t.ctx.t(G1)} → ${t.ctx.b(G2)}.`); }
+      else { mistake(); game.sel = col; draw(); feedback(false, "Dans cette colonne, il manque un nombre. La colonne complète a <b>deux nombres</b>."); }
+    });
+  }
+  document.querySelectorAll("[data-pred]").forEach(b => b.onclick = () => {
+    const p = predict(), choice = b.dataset.pred === "1";
+    if (choice === p.more) advance(`Oui : ${predictText()}. Garde-le en tête pour vérifier ton calcul.`);
+    else { mistake(); feedback(false, `Regarde bien : ${p.cmpA}, c'est ${p.more ? "plus" : "moins"} que ${p.cmpB}. Donc il faut ${p.more ? "plus" : "moins"} que ${p.ref}.`); }
+  });
+  if (L === 2 && game.step === 4) document.querySelectorAll("[data-op]").forEach(b => b.onclick = () => { game.op = b.dataset.op; draw(); });
+  const ok = $("#ok"); if (ok) ok.onclick = () => check();
+}
+
+function advance(msg){ game.step++; draw(); if (msg) feedback(true, msg); }
+function finishExercise(){
+  const firstTry = game.errors === 0;
+  game.score[game.i] = firstTry;
+  const t = game.t;
+  t.holes.forEach(h => game.filled[h.row + h.col] = holeAnswer(h));
+  game.step = 99; draw();
+  let phrase = "";
+  if (t.ctx){ const h = hole(), a = holeAnswer(h); phrase = `<p class="answer">${h.row === "bas" ? t.ctx.ansB(given(h), a) : t.ctx.ansT(a, given(h))}</p>`; }
+  feedback(true, `<b>${firstTry ? "Bravo, du premier coup !" : "C'est juste !"}</b>${phrase}
+    <div class="row" style="margin-top:8px"><button class="btn" id="nextEx">${game.i < game.n - 1 ? "Exercice suivant" : "Voir mon résultat"}</button></div>`);
+  $("#nextEx").onclick = () => { game.i++; nextExercise(); }; $("#nextEx").focus();
+}
+// Une réponse fausse est expliquée par la situation : est-ce logique ?
+function senseMsg(v){
+  const t = game.t; if (!t.ctx || v === null) return "";
+  const p = predict(), h = hole(), G1 = t.tops[t.k], G2 = t.bots[t.k];
+  const refVal = h.row === "bas" ? G2 : G1;
+  const fmtRes = h.row === "bas" ? t.ctx.b(v) : t.ctx.t(v);
+  if (p.more && v <= refVal) return ` Tu trouves ${fmtRes} : c'est moins que ${p.ref}, alors que ${p.cmpA}, c'est plus que ${p.cmpB}. Ce n'est pas logique !`;
+  if (!p.more && v >= refVal) return ` Tu trouves ${fmtRes} : c'est plus que ${p.ref}, alors que ${p.cmpA}, c'est moins que ${p.cmpB}. Ce n'est pas logique !`;
+  return "";
+}
+function stepCalcMsg(){
+  const t = game.t, h = hole(), x = t.ctx;
+  return h.row === "bas" ? `${x.oneT} → ${x.b(t.c)}, donc ${x.t(given(h))}, c'est ${fmt(given(h))} fois ${x.b(t.c)} : on <b>multiplie</b>.`
+                         : `On cherche combien de fois ${x.b(t.c)} il y a dans ${x.b(given(h))} : on <b>divise</b>.`;
+}
+
+function check(){
+  const L = game.level, t = game.t, G1 = t.tops[t.k], G2 = t.bots[t.k], h = hole();
+  const second = () => game.errors >= 2;
+  if (L === 0){
+    const u = game.u, x = t.ctx, a = val("a");
+    const goal = game.step === 1 ? u.c : game.step === 2 ? r2(u.n2 * u.c) : game.step === 3 ? u.n3 : u.c;
+    if (same(a, goal)){
+      if (game.step === 4){ game.score[game.i] = game.errors === 0; game.step = 99;
+        feedback(true, `<b>Tu as compris !</b> Le coefficient, c'est ${x.unitWord} : ${x.b(u.c)}.<div class="row" style="margin-top:8px"><button class="btn" id="nextEx">${game.i < game.n - 1 ? "Une autre situation" : "Voir mon résultat"}</button></div>`);
+        $("#ok").disabled = true; $("#nextEx").onclick = () => { game.i++; nextExercise(); }; return; }
+      return advance(game.step === 1 ? `Oui : ${x.oneT} → ${x.b(u.c)}. Chaque boîte vaut ${x.b(u.c)}.` : game.step === 2 ? `Oui : ${u.n2} boîtes de ${x.b(u.c)}, ça fait ${x.b(r2(u.n2 * u.c))}.` : `Oui : il y a ${u.n3} fois ${x.b(u.c)}.`);
+    }
+    mistake(); mark("a", false);
+    const hints = {1:`Partage ${x.b(r2(u.G1 * u.c))} en ${u.G1} boîtes égales : ${fmt(r2(u.G1 * u.c))} ÷ ${u.G1}.`, 2:`Ajoute ${u.n2} fois ${x.b(u.c)}, ou calcule ${u.n2} × ${fmt(u.c)}.`, 3:`Combien de boîtes de ${x.b(u.c)} faut-il pour faire ${x.b(r2(u.n3 * u.c))} ?`, 4:`C'est la valeur d'une boîte : ${x.unitWord}.`};
+    return feedback(false, hints[game.step] + (second() ? ` La réponse est ${fmt(goal)}.` : ""));
+  }
+  if (L === 1){
+    if (game.step === 1){
+      const a = val("a"); if (same(a, G1)) return advance();
+      mistake(); mark("a", false);
+      return feedback(false, same(a, G2) ? `${fmt(a)} est en bas : c'est ${t.ctx.bot.toLowerCase()}. La grandeur 1 est en <b>haut</b> : ${t.ctx.top.toLowerCase()}.` : `Regarde la colonne en jaune, ligne « ${t.ctx.top} ».${second() ? ` C'est ${fmt(G1)}.` : ""}`);
+    }
+    if (game.step === 2){
+      const a = val("a"); if (same(a, G2)) return advance();
+      mistake(); mark("a", false);
+      return feedback(false, `Regarde la colonne en jaune, ligne « ${t.ctx.bot} ».${second() ? ` C'est ${fmt(G2)}.` : ""}`);
+    }
+    if (game.step === 3){
+      const a = val("a"), b = val("b"), c = val("c");
+      if (same(a, G2) && same(b, G1) && same(c, t.c)) return advance(`Oui : ${t.ctx.oneT} → ${t.ctx.b(t.c)}. Le coefficient, c'est ${t.ctx.unitWord}.`);
+      mistake(); mark("a", same(a, G2)); mark("b", same(b, G1)); mark("c", same(c, t.c));
+      if (same(a, G1) && same(b, G2)) return feedback(false, `On cherche ${t.ctx.unitWord} : on partage ${t.ctx.b(G2)} entre ${t.ctx.t(G1)}. C'est ${fmt(G2)} ÷ ${fmt(G1)}.`);
+      return feedback(false, `${t.ctx.t(G1)} → ${t.ctx.b(G2)}. Pour ${t.ctx.oneT}, on partage : ${fmt(G2)} ÷ ${fmt(G1)}.${second() ? ` Ça fait ${fmt(t.c)}.` : ""}`);
+    }
+    if (game.step === 5){
+      const a = val("a"), b = val("b"), c = val("c"), ans = holeAnswer(h);
+      if (same(a, given(h)) && same(b, t.c) && same(c, ans)) return finishExercise();
+      mistake(); mark("a", same(a, given(h))); mark("b", same(b, t.c)); mark("c", same(c, ans));
+      return feedback(false, stepCalcMsg() + senseMsg(c) + (second() ? ` ${fmt(given(h))} ${h.row === "bas" ? "×" : "÷"} ${fmt(t.c)} = ${fmt(ans)}.` : ""));
+    }
+  }
+  if (L === 2){
+    if (game.step === 2){
+      const a = val("a"), b = val("b"), c = val("c");
+      if (same(a, G2) && same(b, G1) && same(c, t.c)) return advance(`Oui : ${t.ctx.oneT} → ${t.ctx.b(t.c)}.`);
+      mistake(); mark("a", same(a, G2)); mark("b", same(b, G1)); mark("c", same(c, t.c));
+      return feedback(false, `On cherche ${t.ctx.unitWord} : on partage ${t.ctx.b(G2)} entre ${t.ctx.t(G1)}.${second() ? ` ${fmt(G2)} ÷ ${fmt(G1)} = ${fmt(t.c)}.` : ""}`);
+    }
+    if (game.step === 4){
+      const goodOp = h.row === "bas" ? "×" : "÷", a = val("a"), c = val("c"), ans = holeAnswer(h);
+      if (game.op === goodOp && same(a, given(h)) && same(c, ans)) return finishExercise();
+      mistake(); mark("a", same(a, given(h))); mark("c", same(c, ans));
+      return feedback(false, stepCalcMsg() + senseMsg(c) + (second() ? ` ${fmt(given(h))} ${goodOp} ${fmt(t.c)} = ${fmt(ans)}.` : ""));
+    }
+  }
+  if (L === 3){
+    const c = val("c");
+    if (game.step === 1){
+      if (same(c, t.c)) return advance(`Oui : ${t.ctx.oneT} → ${t.ctx.b(t.c)}.`);
+      mistake(); mark("c", false);
+      return feedback(false, `Combien pour ${t.ctx.oneT} ? Prends la colonne complète et partage.${second() ? ` ${fmt(G2)} ÷ ${fmt(G1)} = ${fmt(t.c)}.` : ""}`);
+    }
+    if (game.step === 2){
+      const ans = holeAnswer(h);
+      if (same(c, ans)) return finishExercise();
+      mistake(); mark("c", false);
+      return feedback(false, stepCalcMsg() + senseMsg(c) + (second() ? ` ${fmt(given(h))} ${h.row === "bas" ? "×" : "÷"} ${fmt(t.c)} = ${fmt(ans)}.` : ""));
+    }
+  }
+  if (L === 4){
+    const coef = val("coefIn"); const msgs = []; let allOk = same(coef, t.c);
+    $("#coefIn").style.color = allOk ? "var(--ok)" : "var(--ko)";
+    if (!allOk) msgs.push(same(coef, G1 / G2) ? "Coefficient : c'est combien pour 1, donc le nombre du bas divisé par celui du haut." : "Coefficient : dans la colonne complète, combien pour 1 ? Bas ÷ haut.");
+    t.holes.forEach(hh => {
+      const inp = document.querySelector(`[data-hole="${hh.row}${hh.col}"]`), v = parse(inp.value), ans = holeAnswer(hh);
+      const good = same(v, ans); inp.style.color = good ? "var(--ok)" : "var(--ko)"; inp.style.fontWeight = "700";
+      if (!good){ allOk = false; msgs.push(hh.row === "bas" ? "Une case du bas est fausse : pour plusieurs, on multiplie par le coefficient." : "Une case du haut est fausse : on cherche combien de fois le coefficient, on divise."); }
+    });
+    if (allOk) return finishExercise();
+    mistake();
+    if (second()) msgs.push(`Solution : coefficient ${fmt(G2)} ÷ ${fmt(G1)} = ${fmt(t.c)}. ` + t.holes.map(hh => `${fmt(given(hh))} ${hh.row === "bas" ? "×" : "÷"} ${fmt(t.c)} = ${fmt(holeAnswer(hh))}`).join(" ; ") + ".");
+    return feedback(false, msgs.join("<br>"));
+  }
+}
+
+function endLevel(){
+  window.scrollTo(0, 0);
+  const good = game.score.filter(Boolean).length, n = game.n;
+  const st = good === n ? 3 : good >= n - 1 ? 2 : good >= Math.ceil(n / 2) ? 1 : 0;
+  store.stars[game.level] = Math.max(store.stars[game.level] || 0, st); save();
+  const nextL = game.level < 4 ? game.level + 1 : null;
+  const msg = st >= 2 ? (nextL ? `Très bien ! Tu peux passer au niveau ${nextL}.` : "Bravo, tu es prêt pour le contrôle !") : "Refais une série à ce niveau pour gagner en confiance.";
+  $("#app").innerHTML = `<div class="sheet stack pop">
+    <span class="lvnum">${game.level === 0 ? LEVELS[0].name : `Niveau ${game.level} · ${LEVELS[game.level].name}`}</span>
+    <div class="big">${good} / ${n}</div><p class="small muted">réussis du premier coup</p>
+    <div style="font-size:2rem">${stars(st)}</div><p>${msg}</p>
+    <div class="row">${nextL && st >= 2 ? `<button class="btn hl" id="next">Niveau ${nextL}</button>` : ""}<button class="btn ${nextL && st >= 2 ? "ghost" : ""}" id="again">Rejouer</button><button class="btn ghost" id="home">Tous les niveaux</button></div>
+  </div>`;
+  if ($("#next")) $("#next").onclick = () => startLevel(nextL);
+  $("#again").onclick = () => startLevel(game.level); $("#home").onclick = home;
+}
+
+/* ---------- Voix : écouter la consigne (🔊) et répondre à voix haute (🎤) ----------
+   Dans Claude : capacités tts et dictation. Ailleurs (GitHub) : la voix du navigateur. */
+const voice = {tts:null, dict:null, rec:null, listening:false, speaking:false, lastInput:null};
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const hasSynth = "speechSynthesis" in window;
+document.addEventListener("focusin", e => { if (e.target.matches("#app input")) voice.lastInput = e.target; });
+
+function speechify(s){
+  return s.replace(/×/g, " fois ").replace(/÷/g, " divisé par ").replace(/→/g, " | ").replace(/·/g, " | ")
+    .replace(/\bG1\b/g, "G 1").replace(/\bG2\b/g, "G 2").replace(/…+/g, " combien ")
+    .replace(/\(€\)/g, " en euros").replace(/\(kg\)/g, " en kilos").replace(/\(km\)/g, " en kilomètres").replace(/\(g\)/g, " en grammes").replace(/\(h\)/g, " en heures")
+    .replace(/€/g, " euros").replace(/\bkg\b/g, " kilos").replace(/\bkm\b/g, " kilomètres").replace(/(\d) g\b/g, "$1 grammes")
+    .replace(/✓/g, "").replace(/\s+/g, " ").trim();
+}
+function textOf(el){
+  if (!el) return "";
+  const c = el.cloneNode(true);
+  c.querySelectorAll("input").forEach(i => i.replaceWith(i.value ? ` ${i.value} ` : " … "));
+  c.querySelectorAll("button, svg, .dots").forEach(b => { if (!b.matches("[data-pred]")) b.remove(); });
+  c.querySelectorAll("[data-pred]").forEach(b => b.replaceWith(" ou " + b.textContent + " "));
+  c.querySelectorAll("p, .line, .tag, li, h2, h3, .brace, .kicker").forEach(e => e.append(". "));
+  c.querySelectorAll("td, th").forEach(e => e.append(" "));
+  return c.textContent.replace(/\.\s*\./g, ".").replace(/\?\s*\./g, "?").replace(/:\s*\./g, ":");
+}
+function setVoiceStatus(msg){ const s = $("#vstatus"); if (s) s.textContent = msg || ""; }
+// Lecture suivie : le texte est lu à l'écran, phrase par phrase, avec un point sous le mot prononcé.
+const PAUSE_MS = 900, RATE = .85, CHARS_PER_S = 11;
+let speakToken = 0, curWord = null;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const SKIP = "button:not([data-pred]), svg, .dots, .bar, table, .kicker, .badge, script";
+// Ce que la voix dit pour un mot affiché
+function sayWord(w){
+  const map = {"×":"fois","÷":"divisé par","€":"euros","(€)":"en euros","kg":"kilos","(kg)":"en kilos","km":"kilomètres","(km)":"en kilomètres","(g)":"en grammes","(h)":"en heures","G1":"G 1","G2":"G 2","✓":"","→":"","·":"","…":"combien","……":"combien"};
+  if (w in map) return map[w];
+  if (/^…+$/.test(w)) return "combien";
+  if (!/[\p{L}\d…]/u.test(w)) return "";
+  // « (kg)) » ou « kg, » : on retire la ponctuation autour, puis on cherche à nouveau
+  const core = w.replace(/^[«"]+|[»",.;:!?]+$/g, "");
+  if (core in map) return map[core];
+  const core2 = core.replace(/\)+$/, ")"); if (core2 in map) return map[core2];
+  const core3 = core.replace(/^\(+|\)+$/g, ""); if (core3 in map) return map[core3];
+  return w;
+}
+// Découpe les zones à lire en mots (une seule fois par zone)
+function tokenize(root){
+  const out = [];
+  const walk = node => {
+    if (node.nodeType === 1){
+      if (node.matches(SKIP)) return;
+      if (node.matches("input")){ out.push({el:node, say: node.value ? node.value : "combien", input:true}); return; }
+      if (node.matches(".w")){ out.push({el:node, say:sayWord(node.textContent)}); return; }
+      [...node.childNodes].forEach(walk);
+      if (node.matches("p, .line, .tag, li, h2, h3, .brace, .q") && out.length) out[out.length - 1].end = true;
+      return;
+    }
+    if (node.nodeType === 3 && node.textContent.trim()){
+      const frag = document.createDocumentFragment();
+      node.textContent.split(/(\s+)/).forEach(part => {
+        if (!part) return;
+        if (/^\s+$/.test(part)){ frag.appendChild(document.createTextNode(part)); return; }
+        const s = document.createElement("span"); s.className = "w"; s.textContent = part; frag.appendChild(s);
+        out.push({el:s, say:sayWord(part)});
+      });
+      node.replaceWith(frag);
+    }
+  };
+  walk(root);
+  return out;
+}
+// Regroupe les mots en morceaux : fin de phrase, deux-points, flèche, puce, case à remplir
+function chunks(tokens){
+  const res = []; let cur = [];
+  const push = () => { if (cur.some(x => /[\p{L}\d]/u.test(x.say))) res.push(cur); cur = []; };
+  tokens.forEach(tok => {
+    const txt = tok.el.textContent || "";
+    if (txt === "→" || txt === "·"){ push(); return; }
+    cur.push(tok);
+    if (tok.end || tok.input || /[.?!:;]$/.test(txt)) push();
+  });
+  push();
+  return res;
+}
+function currentEls(){
+  const app = $("#app"), sheet = app.querySelector(".sheet");
+  if (!sheet) return [];
+  if (!game || !app.querySelector("table.pt, .bar")) return [sheet];
+  const els = [];
+  const fb = $("#fb");
+  if (fb && fb.textContent.trim()){
+    els.push(fb);
+    const cur = sheet.querySelector(".step.cur"); if (cur && game.step !== 99) els.push(cur);
+    return els;
+  }
+  if (game.level === 0){ [...sheet.children].forEach(c => { if (c.id !== "fb") els.push(c); }); return els; }
+  const st = sheet.querySelector(".story"); if (st) els.push(st);
+  if (game.level === 4){ const p = sheet.querySelector(":scope > p"); if (p) els.push(p); }
+  const cur = sheet.querySelector(".step.cur"); if (cur) els.push(cur);
+  return els;
+}
+function setCur(el){
+  if (curWord) curWord.classList.remove("cur");
+  curWord = el; if (el){ el.classList.add("cur"); if (el.scrollIntoView) el.scrollIntoView({block:"nearest", behavior:"smooth"}); }
+}
+// Voix française du navigateur : on la choisit explicitement, sinon certains navigateurs lisent avec une voix anglaise.
+let frVoice = null;
+function pickFrenchVoice(){
+  if (!hasSynth) return null;
+  const vs = speechSynthesis.getVoices().filter(v => /^fr(-|_|$)/i.test(v.lang));
+  if (!vs.length) return null;
+  const prefer = [/fr-FR/i];
+  const named = /(Amélie|Amelie|Thomas|Audrey|Aurélie|Marie|Google français|Denise|Henri|Julie|Paul|Hortense|Virginie)/i;
+  frVoice = vs.find(v => /fr-FR/i.test(v.lang) && named.test(v.name) && v.localService)
+         || vs.find(v => /fr-FR/i.test(v.lang) && named.test(v.name))
+         || vs.find(v => /fr-FR/i.test(v.lang))
+         || vs[0];
+  return frVoice;
+}
+if (hasSynth){ pickFrenchVoice(); try { speechSynthesis.addEventListener("voiceschanged", pickFrenchVoice); } catch(e){} }
+// Voix de Claude seulement s'il n'y a aucune voix française dans le navigateur (elle a un accent anglais).
+const useClaudeVoice = () => voice.tts && !frVoice;
+
+function sayChunk(chunk, my){
+  // Le texte dit, et la position de chaque mot dedans
+  let text = "", starts = [];
+  chunk.forEach(tok => { starts.push(text.length); text += (tok.say ? tok.say + " " : ""); });
+  text = text.trim();
+  chunk.forEach(tok => tok.el.classList.add("seg"));
+  const idxAt = ci => { let k = 0; for (let i = 0; i < starts.length; i++) if (starts[i] <= ci && chunk[i].say) k = i; return k; };
+  // Avance du point estimée au rythme de la voix, corrigée par le navigateur quand il le permet
+  let timers = [], gotBoundary = false;
+  const plan = () => { let tms = 0; chunk.forEach((tok, i) => { if (!tok.say) return; timers.push(setTimeout(() => { if (!gotBoundary && my === speakToken) setCur(tok.el); }, tms)); tms += Math.max(260, (tok.say.length + 1) / CHARS_PER_S * 1000 / RATE * .85); }); };
+  const finish = () => { timers.forEach(clearTimeout); chunk.forEach(tok => tok.el.classList.remove("seg")); };
+  setCur(chunk.find(x => x.say) ? chunk.find(x => x.say).el : null);
+  if (useClaudeVoice()){
+    plan();
+    return voice.tts.speak(text, {language:"fr", rate:RATE}).catch(e => { if (e && e.code === "not_granted") voice.tts = null; }).finally(finish);
+  }
+  if (!hasSynth){ return wait(text.length / CHARS_PER_S * 1000).then(finish); }
+  return new Promise(res => {
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.lang = "fr-FR"; u.rate = RATE;
+      if (frVoice || pickFrenchVoice()) u.voice = frVoice;
+      const done = () => { clearTimeout(guard); finish(); res(); };
+      const guard = setTimeout(done, 2500 + text.length * 140);
+      u.onstart = () => setTimeout(() => { if (!gotBoundary) plan(); }, 250);
+      u.onboundary = ev => { if (ev.name && ev.name !== "word") return; gotBoundary = true; timers.forEach(clearTimeout); if (my === speakToken) setCur(chunk[idxAt(ev.charIndex)].el); };
+      u.onend = done; u.onerror = done; speechSynthesis.speak(u);
+    } catch(e){ finish(); res(); }
+  });
+}
+function sayBtn(on){ voice.reading = on; const b = $("#vsay"); if (b){ b.innerHTML = on ? "■ Arrêter" : "🔊 Écouter"; b.classList.toggle("on", on); } }
+async function readAlong(els){
+  stopSpeak(); const my = speakToken; sayBtn(true);
+  const tokens = [];
+  els.forEach(el => tokens.push(...tokenize(el)));
+  const list = chunks(tokens);
+  for (const ch of list){
+    if (my !== speakToken) break;
+    await sayChunk(ch, my);
+    if (my !== speakToken) break;
+    await wait(PAUSE_MS);
+  }
+  if (my === speakToken){ setCur(null); sayBtn(false); }
+}
+function speak(){ return readAlong(currentEls()); }
+function stopSpeak(){ speakToken++; setCur(null); if (typeof sayBtn === "function") sayBtn(false); document.querySelectorAll(".w.seg").forEach(w => w.classList.remove("seg")); try { voice.tts && voice.tts.stop(); } catch(e){} try { hasSynth && speechSynthesis.cancel(); } catch(e){} }
+
+/* Nombres dits à voix haute : chiffres reconnus, ou mots simples (« trois virgule cinq »). */
+const WORDS = {"zéro":0,"un":1,"une":1,"deux":2,"trois":3,"quatre":4,"cinq":5,"six":6,"sept":7,"huit":8,"neuf":9,"dix":10,"onze":11,"douze":12,"treize":13,"quatorze":14,"quinze":15,"seize":16,"vingt":20,"vingts":20,"trente":30,"quarante":40,"cinquante":50,"soixante":60,"cent":100,"cents":100,"mille":1000};
+function wordsToNumbers(s){
+  const out = []; let cur = null, dec = null, inDec = false;
+  const flush = () => { if (cur !== null){ out.push(inDec && dec !== null ? parseFloat(cur + "." + dec) : cur); } cur = null; dec = null; inDec = false; };
+  for (const w of s.split(/[\s-]+/)){
+    if (w === "et" && cur !== null) continue;
+    if (w === "virgule" && cur !== null){ inDec = true; dec = ""; continue; }
+    if (/^\d+([.,]\d+)?$/.test(w)){ if (inDec){ dec += w; } else { flush(); out.push(parseFloat(w.replace(",", "."))); } continue; }
+    if (!(w in WORDS)){ flush(); continue; }
+    const v = WORDS[w];
+    if (inDec){ dec = (dec || "") + String(v); continue; }
+    if (cur === null) cur = (v === 100 || v === 1000) ? v : v;
+    else if (v === 100 || v === 1000) cur = (cur || 1) * v;
+    else if (cur === 4 && v === 20) cur = 80;
+    else cur += v;
+  }
+  flush();
+  return out;
+}
+function parseSpoken(t){
+  // Les chiffres d'abord (le plus courant avec la reconnaissance vocale), sinon les mots.
+  const digits = [...t.matchAll(/\d+(?:[.,]\d+)?/g)].map(m => parseFloat(m[0].replace(",", ".")));
+  if (digits.length && !/virgule/.test(t)) return digits;
+  return wordsToNumbers(t.replace(/\d+[.,]\d+/g, m => m.replace(",", " virgule ").replace(".", " virgule ")));
+}
+function handleSpeech(raw){
+  const t = raw.toLowerCase().replace(/[’']/g, " ").replace(/[!?.;:]/g, " ");
+  setVoiceStatus(`J'ai entendu : « ${raw.trim()} »`);
+  if (/\b(répète|répéter|relis|relire|écouter|lis la)\b/.test(t)) return speak();
+  if (/\b(suivant|suivante|continuer|continue)\b/.test(t)){ const b = $("#nextEx") || $("#next"); if (b) return b.click(); }
+  if (/\b(niveaux|accueil|menu)\b/.test(t)){ const b = $("#back") || $("#home"); if (b) return b.click(); }
+  if (/\b(mémo|aide)\b/.test(t) && $("#help")) return $("#help").click();
+  if (!game || !$("#app .sheet table.pt, #app .bar")){ const m = t.match(/niveau (\d|zéro|un|deux|trois|quatre)/); if (m){ const n = {zéro:0, un:1, deux:2, trois:3, quatre:4}[m[1]] ?? +m[1]; const b = document.querySelector(`[data-lv="${n}"]`); if (b) return b.click(); } if (/comprend/.test(t)){ const b = document.querySelector('[data-lv="0"]'); if (b) return b.click(); } }
+  if (/plus grand/.test(t) && document.querySelector('[data-pred="1"]')) return document.querySelector('[data-pred="1"]').click();
+  if (/plus petit/.test(t) && document.querySelector('[data-pred="0"]')) return document.querySelector('[data-pred="0"]').click();
+  const nums = parseSpoken(t);
+  if (document.querySelector("[data-op]") && !nums.length){
+    if (/multipli|fois/.test(t)) return document.querySelector('[data-op="×"]').click();
+    if (/divis/.test(t)) return document.querySelector('[data-op="÷"]').click();
+  }
+  const wantsValidate = /\b(valide|valider|vérifie|vérifier|c est bon)\b/.test(t);
+  if (nums.length){
+    const inputs = [...document.querySelectorAll("#app input")].filter(i => !i.disabled);
+    let start = voice.lastInput && inputs.includes(voice.lastInput) && !voice.lastInput.value ? inputs.indexOf(voice.lastInput) : inputs.findIndex(i => !i.value);
+    if (start < 0) start = 0;
+    let k = start;
+    for (const n of nums){ while (k < inputs.length && inputs[k].value && k !== start) k++; if (k >= inputs.length) break; inputs[k].value = String(Math.round(n * 1000) / 1000).replace(".", ","); inputs[k].dispatchEvent(new Event("input")); k++; }
+    if (inputs[k]) inputs[k].focus(); else if (inputs[k - 1]) inputs[k - 1].focus();
+    setVoiceStatus(`J'ai écrit ${nums.map(n => String(n).replace(".", ",")).join(", ")}. Dis « valider » ou clique sur Valider.`);
+  }
+  if (wantsValidate && $("#ok") && !$("#ok").disabled) $("#ok").click();
+}
+
+function micState(on){
+  voice.listening = on;
+  const b = $("#vmic"); if (!b) return;
+  b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+  b.innerHTML = on ? "■ Arrêter" : "🎤 Parler";
+  if (on) setVoiceStatus("J'écoute… Dis un nombre, puis « valider ». Tu peux aussi dire « répète », « suivant », « plus grande ».");
+}
+function toggleMic(){
+  if (voice.listening){ if (voice.dict) voice.dict.stop().catch(() => {}); if (voice.rec) try { voice.rec.stop(); } catch(e){} micState(false); return; }
+  stopSpeak();
+  if (voice.dict){
+    voice.dict.start().then(() => micState(true)).catch(e => {
+      if (e && e.code === "not_granted"){ voice.dict = null; setVoiceStatus("Le micro n'est pas autorisé : tu peux taper tes réponses."); renderVoiceBar(); }
+      else setVoiceStatus("Le micro n'a pas démarré. Réessaie.");
+    });
+    micState(true); return;
+  }
+  if (SR){
+    const rec = new SR(); voice.rec = rec; rec.lang = "fr-FR"; rec.interimResults = true; rec.continuous = true;
+    rec.onresult = ev => { for (let i = ev.resultIndex; i < ev.results.length; i++){ const r = ev.results[i]; if (r.isFinal) handleSpeech(r[0].transcript); else setVoiceStatus("… " + r[0].transcript); } };
+    rec.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed"){ setVoiceStatus("Le micro n'est pas autorisé : tu peux taper tes réponses."); } };
+    rec.onend = () => { if (voice.listening) micState(false); };
+    try { rec.start(); micState(true); } catch(e){ setVoiceStatus("Le micro n'a pas démarré. Réessaie."); }
+  }
+}
+function renderVoiceBar(){
+  const bar = $("#voicebar"); if (!bar) return;
+  const canSpeak = !!voice.tts || hasSynth, canListen = !!voice.dict || !!SR;
+  bar.hidden = !canSpeak && !canListen;
+  bar.innerHTML = `${canSpeak ? `<button class="vbtn" id="vsay" type="button">🔊 Écouter</button>` : ""}${canListen ? `<button class="vbtn" id="vmic" type="button" aria-pressed="false">🎤 Parler</button>` : ""}<span id="vstatus" class="vstatus" aria-live="polite"></span>`;
+  if ($("#vsay")) $("#vsay").onclick = () => voice.reading ? stopSpeak() : speak();
+  if ($("#vmic")) $("#vmic").onclick = toggleMic;
+}
+(async () => {
+  try {
+    if (window.claude && window.claude.use){
+      const [tts, dict] = await Promise.all([window.claude.use("tts"), window.claude.use("dictation")]);
+      voice.tts = tts; voice.dict = dict;
+      if (dict){ dict.onFinal(({text}) => handleSpeech(text)); dict.onPartial(({text}) => setVoiceStatus("… " + text)); dict.onState(({state}) => { if (state === "idle" && voice.listening) micState(false); }); }
+    }
+  } catch(e){}
+  renderVoiceBar();
+})();
+renderVoiceBar();
+
+home();
+</script>
+</body>
+</html>
